@@ -93,6 +93,40 @@ fn skipped_files_do_not_fail_check_mode() {
     assert_eq!(json["results"][0]["status"], "skipped");
 }
 
+/// walkdir 3 keeps a handle open for every level it descends unless told
+/// otherwise, so a tree deeper than the file-descriptor limit lost its lower
+/// levels with only a note on stderr.
+#[cfg(unix)]
+#[test]
+fn deep_trees_are_walked_with_few_file_descriptors() {
+    let dir = tempfile::tempdir().expect("tempdir");
+    let mut deepest = dir.path().to_path_buf();
+    deepest.extend(std::iter::repeat_n("d", 100));
+    std::fs::create_dir_all(&deepest).expect("create nested dirs");
+    std::fs::write(deepest.join("img.png"), make_png()).expect("write fixture");
+
+    let root = dir.path().to_str().expect("utf-8 tempdir");
+    let glob = format!("{root}/**/*.png");
+    for args in [vec!["--recursive", root], vec![glob.as_str()]] {
+        let output = Command::new("sh")
+            .args(["-c", r#"ulimit -n 64 && exec "$@""#, "sh"])
+            .arg(env!("CARGO_BIN_EXE_imageopt"))
+            .args(["--json", "--dry-run"])
+            .args(&args)
+            .output()
+            .expect("run imageopt");
+
+        assert!(output.status.success(), "stderr: {}", stderr(&output));
+        let json: Value = serde_json::from_slice(&output.stdout).expect("valid JSON output");
+        assert_eq!(
+            json["summary"]["total"],
+            1,
+            "args: {args:?}, stderr: {}",
+            stderr(&output)
+        );
+    }
+}
+
 fn stdout(output: &std::process::Output) -> String {
     String::from_utf8_lossy(&output.stdout).into_owned()
 }
