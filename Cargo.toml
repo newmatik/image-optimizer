@@ -31,14 +31,14 @@ gif = "0.14"
 # own output.
 roxmltree = "0.21"
 # Tests only: an independent SVG reader to compare source and output geometry.
-usvg = "0.50"
+usvg = "0.51"
 
 # --- engine support ---
 rayon = "1"
 
 # --- cli ---
 clap = { version = "4", features = ["derive"] }
-walkdir = "2"
+walkdir = "3"
 globset = "0.4"
 indicatif = "0.18"
 owo-colors = "4"
