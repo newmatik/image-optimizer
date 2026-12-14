@@ -10,6 +10,12 @@ use walkdir::WalkDir;
 
 use crate::args::Cli;
 
+/// Directories a walk may hold open at once. walkdir 3 has no limit by default
+/// and holds one per level, so a tree deeper than the process's
+/// file-descriptor limit would lose its lower levels. 10 was walkdir 2's
+/// default.
+const WALK_MAX_OPEN: usize = 10;
+
 /// Expand the user's path arguments into a concrete, de-duplicated list of files.
 ///
 /// * A glob pattern (containing `*`, `?`, `[`) is matched against the filesystem.
@@ -62,7 +68,10 @@ fn should_consider(path: &Path) -> bool {
 
 fn collect_dir(dir: &Path, recursive: bool, out: &mut Vec<PathBuf>, seen: &mut HashSet<PathBuf>) {
     let max_depth = if recursive { usize::MAX } else { 1 };
-    for entry in WalkDir::new(dir).max_depth(max_depth) {
+    for entry in WalkDir::new(dir)
+        .max_open(WALK_MAX_OPEN)
+        .max_depth(max_depth)
+    {
         match entry {
             Ok(entry) => {
                 if entry.file_type().is_file() && should_consider(entry.path()) {
@@ -87,7 +96,7 @@ fn collect_glob(pattern: &str, out: &mut Vec<PathBuf>, seen: &mut HashSet<PathBu
         }
     };
     let root = glob_root(pattern);
-    let mut walker = WalkDir::new(&root);
+    let mut walker = WalkDir::new(&root).max_open(WALK_MAX_OPEN);
     if let Some(depth) = glob_walk_max_depth(pattern) {
         walker = walker.max_depth(depth);
     }

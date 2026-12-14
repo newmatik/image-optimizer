@@ -11,6 +11,12 @@ updates:
     open-pull-requests-limit: 5
     commit-message:
       prefix: "deps"
+    ignore:
+      # usvg 0.51 makes Tree::from_str take a third `resolvers` argument, which
+      # crates/core/tests/svg.rs (lines 113 and 981) doesn't pass. Remove once
+      # those calls move to the 0.51 API. (#58)
+      - dependency-name: "usvg"
+        versions: [">=0.51"]
     groups:
       cargo:
         applies-to: version-updates
