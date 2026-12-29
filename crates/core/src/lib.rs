@@ -31,14 +31,3 @@ pub use error::Error;
 pub use format::{detect_format, ImageFormat};
 pub use options::{MetadataPolicy, OptimizeOptions};
 pub use result::{OptimizeResult, OptimizeStatus, OptimizedImage};
-
-/// Formats this build can optimize, given the enabled cargo features. Derived
-/// from the codec registry so it never drifts from what [`codecs::codec_for`]
-/// actually dispatches.
-pub fn supported_formats() -> Vec<ImageFormat> {
-    ImageFormat::ALL
-        .iter()
-        .copied()
-        .filter(|&f| codecs::codec_for(f).is_some())
-        .collect()
-}
