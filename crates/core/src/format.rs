@@ -65,16 +65,6 @@ const SPECS: &[FormatSpec] = &[
 ];
 
 impl ImageFormat {
-    /// Every known image format (excludes [`ImageFormat::Unknown`]).
-    pub const ALL: &'static [ImageFormat] = &[
-        ImageFormat::Jpeg,
-        ImageFormat::Png,
-        ImageFormat::Gif,
-        ImageFormat::WebP,
-        ImageFormat::Avif,
-        ImageFormat::Svg,
-    ];
-
     fn spec(self) -> Option<&'static FormatSpec> {
         SPECS.iter().find(|s| s.format == self)
     }
